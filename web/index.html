@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Goleadores UC Haxball</title>
-<meta name="claude:search" content="Tabla de goleadores, asistencias y promedio de gol de un equipo de Haxball que se actualiza sola al subir la grabación (.hbr2) de cada partido. Se suelta la rec sobre una cancha dibujada, se revisan los goles detectados y se guarda el partido para todo el equipo. Estilo de tabla deportiva en azul y blanco, parecida a una tabla de artilleros de liga.">
+<meta name="claude:search" content="Tabla de goleadores, asistencias y promedio de gol de un equipo de Haxball que se actualiza sola al subir la grabación (.hbr2) de cada partido. Se suelta la rec sobre una cancha dibujada, se revisan los goles detectados y se guarda el partido para todo el equipo. Estilo de tabla deportiva en azul y blanco con una cancha animada, discos de jugador, barras de goles, cinta de goleadores y confeti al guardar, parecida a una tabla de artilleros de liga.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,24 @@ button,input,select{font:inherit;color:inherit}
 .scroll{overflow-x:auto}
 
 /* Banda superior */
-.band{background:var(--band);color:var(--band-ink)}
+.band{background:var(--band);color:var(--band-ink);position:relative;overflow:hidden}
+.band::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(255,255,255,.045) 46px 92px);pointer-events:none}
+.band .wrap{position:relative}
+.streak{display:inline-flex;gap:6px;vertical-align:middle;margin-left:6px}
+.streak span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 "Barlow Condensed",sans-serif;border:2px solid #000;animation:pop .5s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--i)*90ms + .3s)}
+.streak .w{background:#fff;color:#0b3d91}.streak .d{background:#9aa7bf;color:#0c1a33}.streak .l{background:#e56e56;color:#fff}
+@keyframes pop{from{transform:scale(0)}}
+h1{animation:rise .8s cubic-bezier(.16,1,.3,1) both}
+.finding{animation:rise .8s .08s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+/* Cinta de goleadores */
+.ticker{background:#e56e56;color:#fff;overflow:hidden;border-block:3px solid #000;font:800 20px/1 "Barlow Condensed",sans-serif}
+.ticker .run{display:flex;width:max-content;animation:run 38s linear infinite}
+.ticker:hover .run{animation-play-state:paused}
+.ticker .run>div{display:flex;gap:36px;padding:12px 18px}
+.ticker .it{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+.ticker .it b{font-size:24px}
+@keyframes run{to{transform:translateX(-50%)}}
 .top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center;padding-block:40px 44px}
 .crest{display:flex;align-items:center;gap:12px;font:700 15px/1 Barlow,sans-serif;color:var(--band-muted);margin-bottom:22px}
 .crest svg{flex:none}
@@ -62,9 +79,11 @@ h1{font-size:clamp(40px,6vw,64px);font-weight:800;letter-spacing:-.01em}
 .pitch .cap span{font-size:14px;color:#e3f0dc}
 .pitch.busy{cursor:progress}
 .pitch.locked{cursor:default}
-#ball{transition:transform .25s linear}
-.pitch.idle #ball{animation:nudge 2.6s cubic-bezier(.16,1,.3,1) infinite}
-@keyframes nudge{0%,60%,100%{transform:translateX(0)}30%{transform:translateX(26px)}}
+#golTxt{transform-box:fill-box;transform-origin:center}
+#golTxt.on{animation:gol 1.3s cubic-bezier(.16,1,.3,1)}
+@keyframes gol{0%{opacity:0;transform:scale(.3) rotate(-8deg)}25%{opacity:1;transform:scale(1.08) rotate(-3deg)}70%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:scale(1.25) rotate(-3deg)}}
+.net-on{animation:net .9s ease-out}
+@keyframes net{0%{opacity:.85}100%{opacity:0}}
 
 /* Secciones */
 main{padding-block:8px 64px}
@@ -88,8 +107,20 @@ td:nth-child(-n+2){text-align:left}
 .pos{width:3ch;color:var(--muted);font-weight:600}
 .who{display:flex;align-items:center;gap:10px;font-weight:600}
 .who .flag{flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
-.g{font:800 24px/1 "Barlow Condensed",sans-serif}
-tr.lead td{background:var(--row)}
+.g{font:800 26px/1 "Barlow Condensed",sans-serif;min-width:2ch;display:inline-block;text-align:right;position:relative}
+.disc{--c:#5689e5;flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);border:2.5px solid #000;display:grid;place-items:center;color:#fff;font:800 15px/1 "Barlow Condensed",sans-serif;text-shadow:0 0 2px #000,0 0 2px #000;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+tr:hover .disc{transform:rotate(-20deg) scale(1.12)}
+.disc.p1{--c:#f2b632}.disc.p2{--c:#c3cad6}.disc.p3{--c:#d98a4e}
+.gcell{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.track{flex:1;max-width:160px;height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:var(--w);border-radius:999px;background:#5689e5;transform-origin:left;animation:grow 1s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*45ms + .15s)}
+.track i.p1{background:#f2b632}.track i.p2{background:#9aa7bf}.track i.p3{background:#d98a4e}
+@keyframes grow{from{transform:scaleX(0)}}
+#rows tr{animation:rowin .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*35ms)}
+@keyframes rowin{from{opacity:0;transform:translateX(-14px)}}
+.pos .medal{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;font-weight:800;color:#0c1a33}
+.medal.p1{background:#f2b632}.medal.p2{background:#d5dbe5}.medal.p3{background:#e3a77a}
+tr.lead td{background:light-dark(#fff6dc,#2a2610)}
 tr.lead .pos{color:var(--accent)}
 tr.zero td{color:var(--muted)}
 tr.zero .who{font-weight:500}
@@ -97,7 +128,7 @@ tr.zero .g{font-weight:600;font-size:17px}
 .avg{font-weight:600}
 
 /* Revisión de la rec */
-.review{border:2px solid var(--uc-hi);border-radius:14px;padding:24px;margin-top:40px;background:var(--bg)}
+.review{animation:rise .6s cubic-bezier(.16,1,.3,1) both;border:2px solid var(--uc-hi);border-radius:14px;padding:24px;margin-top:40px;background:var(--bg)}
 .score{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:8px 0 4px}
 .score .num{font:800 56px/1 "Barlow Condensed",sans-serif}
 .score .team{font:700 20px/1.1 "Barlow Condensed",sans-serif}
@@ -124,18 +155,27 @@ h3{font-size:24px;font-weight:800;margin:28px 0 10px}
 .foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 
 /* Partidos */
+.fullband{margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%);margin-top:56px;padding-bottom:56px;background:#071f4d;color:#eef3ff;--line:#1f3a72;--muted:#a9b8d8}
+.fullband .btn.ghost{border-color:#3c5a95;color:#fff}
 .match{display:grid;grid-template-columns:9ch minmax(0,1.1fr) minmax(0,2fr) auto;gap:8px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .match:first-child{border-top:1px solid var(--line)}
 .match .res{font:800 22px/1.1 "Barlow Condensed",sans-serif}
-.match .res .w{color:var(--uc-hi)}
-.match .res .l{color:var(--accent)}
+.match .res .sc{display:inline-block;padding:4px 10px;border-radius:8px;border:2px solid #000;margin-right:8px;background:#9aa7bf;color:#0c1a33}
+.match .res .w{background:#fff;color:#0b3d91}
+.match .res .l{background:#e56e56;color:#fff}
+.match{animation:rise .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*60ms)}
+.match .who-scored{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.match .who-scored .disc{width:24px;height:24px;font-size:12px;border-width:2px}
+.match .ws{display:inline-flex;align-items:center;gap:6px}
 .match .who-scored{color:var(--muted)}
 .match .date{color:var(--muted);font-weight:600}
 .empty{padding:28px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted)}
 
 /* Plantel */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--row);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;background:var(--row);font-weight:600}
+.chip .disc{width:28px;height:28px;font-size:13px;border-width:2px}
+.chip:hover .disc{transform:rotate(-20deg)}
 .chip button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;border-radius:50%;color:var(--muted)}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .add input{max-width:240px}.add select{max-width:160px}
@@ -143,10 +183,15 @@ h3{font-size:24px;font-weight:800;margin:28px 0 10px}
 .sm{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:#0b3d91;color:#fff;border:3px solid #000;border-radius:14px;padding:14px 22px;font:800 22px/1.1 "Barlow Condensed",sans-serif;z-index:20;transition:transform .5s cubic-bezier(.34,1.56,.64,1);box-shadow:0 14px 30px -10px rgba(0,0,0,.5);max-width:calc(100vw - 32px)}
+#toast.on{transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:19}
 .status{font-size:14px;color:var(--muted);margin-top:10px}
 
 @media(max-width:860px){.top{grid-template-columns:1fr;gap:28px;padding-block:28px 32px}}
 @media(max-width:600px){
+  .track{display:none}.disc{width:28px;height:28px;font-size:13px}
+  .ticker{font-size:17px}
   td{font-size:15px;padding:10px 6px}th{padding:0 6px 8px}
   .g{font-size:20px}
   .lg{display:none}.sm{display:inline}
@@ -160,7 +205,7 @@ h3{font-size:24px;font-weight:800;margin:28px 0 10px}
   .match .del{grid-column:1/-1}
   .review{padding:18px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ticker .run{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -197,16 +242,28 @@ h3{font-size:24px;font-weight:800;margin:28px 0 10px}
           <circle cx="50" cy="136" r="8" fill="#ffcccc"/><circle cx="50" cy="264" r="8" fill="#ffcccc"/>
           <circle cx="790" cy="136" r="8" fill="#ccccff"/><circle cx="790" cy="264" r="8" fill="#ccccff"/>
         </g>
-        <g font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3">
-          <circle cx="160" cy="200" r="22" fill="#e56e56"/><circle cx="300" cy="120" r="22" fill="#e56e56"/><circle cx="290" cy="285" r="22" fill="#e56e56"/>
-          <circle cx="680" cy="200" r="22" fill="#5689e5"/><circle cx="545" cy="125" r="22" fill="#5689e5"/><circle cx="560" cy="280" r="22" fill="#5689e5"/>
+        <g id="nets"><path id="netL" d="M50 136 h-28 v128 h28" fill="#fff" opacity="0"/><path id="netR" d="M790 136 h28 v128 h-28" fill="#fff" opacity="0"/></g>
+        <g id="players" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="19" text-anchor="middle" fill="#fff">
+          <g class="pl" transform="translate(160 200)"><circle r="22" fill="#e56e56" stroke="#000" stroke-width="3"/></g>
+          <g class="pl" transform="translate(300 120)"><circle r="22" fill="#e56e56" stroke="#000" stroke-width="3"/></g>
+          <g class="pl" transform="translate(290 285)"><circle r="22" fill="#e56e56" stroke="#000" stroke-width="3"/></g>
+          <g class="pl" transform="translate(680 200)"><circle r="22" fill="#5689e5" stroke="#000" stroke-width="3"/><text y="7" stroke="#000" stroke-width="3" paint-order="stroke">UC</text></g>
+          <g class="pl" transform="translate(545 125)"><circle r="22" fill="#5689e5" stroke="#000" stroke-width="3"/><text y="7" stroke="#000" stroke-width="3" paint-order="stroke">UC</text></g>
+          <g class="pl" transform="translate(560 280)"><circle r="22" fill="#5689e5" stroke="#000" stroke-width="3"/><text y="7" stroke="#000" stroke-width="3" paint-order="stroke">UC</text></g>
         </g>
-        <g id="ball" transform="translate(0 0)"><circle cx="420" cy="200" r="13" fill="#fff" stroke="#000" stroke-width="3"/></g>
+        <circle id="ballC" cx="420" cy="200" r="13" fill="#fff" stroke="#000" stroke-width="3"/>
+        <g font-family="Barlow Condensed, sans-serif" font-weight="800" text-anchor="middle">
+          <rect x="360" y="6" width="120" height="26" rx="6" fill="rgba(0,0,0,.55)"/>
+          <circle cx="378" cy="19" r="6" fill="#e56e56" stroke="#000" stroke-width="1.5"/><circle cx="462" cy="19" r="6" fill="#5689e5" stroke="#000" stroke-width="1.5"/>
+          <text id="scoreTxt" x="420" y="26" font-size="20" fill="#fff">0 – 0</text>
+          <text id="golTxt" x="420" y="236" font-size="120" fill="#fff" stroke="#0b3d91" stroke-width="8" paint-order="stroke" opacity="0" letter-spacing="-2">¡GOL!</text>
+        </g>
       </svg>
       <span class="cap"><b id="dropTitle">Suelta la rec aquí</b><span id="dropHint">o toca para elegir el archivo .hbr2</span></span>
     </label>
   </div>
 </header>
+<div class="ticker" id="ticker" hidden aria-label="Goleadores"><div class="run" id="tickerRun"></div></div>
 
 <main class="wrap">
   <div id="reviewBox" hidden></div>
@@ -233,7 +290,7 @@ h3{font-size:24px;font-weight:800;margin:28px 0 10px}
     </div>
   </section>
 
-  <section id="partidos" aria-labelledby="hPartidos">
+  <section id="partidos" class="fullband" aria-labelledby="hPartidos">
     <div class="head"><div><h2 id="hPartidos">Partidos cargados</h2><p class="sub">Cada rec cuenta como un partido. Si una rec quedó mal, elimínala y vuelve a subirla.</p></div></div>
     <div id="matches"></div>
   </section>
@@ -250,6 +307,7 @@ h3{font-size:24px;font-weight:800;margin:28px 0 10px}
   </section>
 </main>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="vendor/pako.min.js"></script>
 <script src="vendor/json5.min.js"></script>
 <script src="analyzer.js"></script>

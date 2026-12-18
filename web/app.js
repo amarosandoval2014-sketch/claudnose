@@ -21,6 +21,10 @@ const FLAGS = {
   other: '<svg class="flag" width="21" height="14" viewBox="0 0 21 14" aria-hidden="true"><rect width="21" height="14" fill="#9aa7bf"/></svg>'
 };
 const flag = f => FLAGS[f] || FLAGS.other;
+const initials = n => { const w = String(n).trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); };
+const disc = (k, cls) => `<span class="disc ${cls || ''}" aria-hidden="true">${esc(initials(nameOf(k)))}</span>`;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let shown = {};                // valores ya mostrados, para contar desde ahí
 
 // ---------- Estado ----------
 let matches = [];              // [{id, ...doc}]
@@ -107,14 +111,17 @@ const avgTxt = r => r.pj ? r.avg.toFixed(2).replace('.', ',') : '–';
 function render() {
   const rows = sorted(computeStats());
   const lead = rows[0];
+  const maxG = Math.max(1, ...rows.map(r => r.g));
   $('rows').innerHTML = rows.map((r, i) => {
     const p = byKey(r.key) || { name: r.key, flag: 'other' };
     const isLead = i === 0 && r.pj > 0 && r[sortKey] > 0;
-    return `<tr class="${isLead ? 'lead' : ''}${r.pj ? '' : ' zero'}">
-      <td class="pos">${r.pj ? i + 1 : ''}</td>
-      <td><span class="who">${flag(p.flag)}${esc(p.name)}</span></td>
-      <td>${r.pj}</td><td><span class="g">${r.g}</span></td><td>${r.a}</td><td>${r.ga}</td><td class="avg">${avgTxt(r)}</td></tr>`;
+    const med = r.pj && r[sortKey] > 0 && i < 3 ? 'p' + (i + 1) : '';
+    return `<tr class="${isLead ? 'lead' : ''}${r.pj ? '' : ' zero'}" style="--i:${i}">
+      <td class="pos">${r.pj ? (med ? `<span class="medal ${med}">${i + 1}</span>` : i + 1) : ''}</td>
+      <td><span class="who">${disc(r.key, med)}${flag(p.flag)}${esc(p.name)}</span></td>
+      <td>${r.pj}</td><td><span class="gcell"><span class="track"><i class="${med}" style="--w:${Math.round(r.g / maxG * 100)}%;--i:${i}"></i></span><span class="g" data-k="${esc(r.key)}" data-n="${r.g}">${shown[r.key] != null ? shown[r.key] : 0}</span></span></td><td>${r.a}</td><td>${r.ga}</td><td class="avg">${avgTxt(r)}</td></tr>`;
   }).join('');
+  countUp();
   document.querySelectorAll('th button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sort === sortKey)));
 
   // Titular con el dato
@@ -147,14 +154,37 @@ function render() {
     fin.textContent = 'Todavía no hay goles de UC en las recs cargadas.';
   }
   const last = matches.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))[0];
-  $('meta').textContent = matches.length
-    ? `${matches.length} ${matches.length === 1 ? 'partido' : 'partidos'} · ${goals} goles de UC · último: ${fmtDate(last.fecha)}${last.rival ? ' vs ' + last.rival : ''}`
+  const recent = byDate().slice(0, 5).reverse();
+  $('meta').innerHTML = matches.length
+    ? esc(`${matches.length} ${matches.length === 1 ? 'partido' : 'partidos'} · ${goals} goles de UC · último: ${fmtDate(last.fecha)}${last.rival ? ' vs ' + last.rival : ''}`) +
+      `<br><span style="display:inline-block;margin-top:10px">Racha</span><span class="streak" aria-label="Últimos resultados">${recent.map((m, i) => { const c = m.gf > m.gc ? 'w' : m.gf < m.gc ? 'l' : 'd'; return `<span class="${c}" style="--i:${i}" title="${esc(fmtDate(m.fecha))} UC ${m.gf}–${m.gc} ${esc(m.rival || '')}">${({ w: 'G', d: 'E', l: 'P' })[c]}</span>`; }).join('')}</span>`
     : (store.mode === 'db' ? 'Aún no hay partidos cargados.' : 'Aún no hay partidos cargados en este navegador.');
+  const scorers = rows.filter(r => r.g > 0).sort((x, y) => y.g - x.g);
+  $('ticker').hidden = !scorers.length;
+  if (scorers.length) {
+    const one = '<div>' + scorers.map(r => `<span class="it">${disc(r.key)}${esc(nameOf(r.key))} <b>${r.g}</b>${r.a ? ` <span style="opacity:.85">+${r.a} asist.</span>` : ''}</span>`).join('') + '</div>';
+    const html = one + one.replace('<div>', '<div aria-hidden="true">');
+    if ($('tickerRun').innerHTML !== html) $('tickerRun').innerHTML = html;
+  }
+  pitchNames(scorers.length ? scorers.map(r => r.key) : roster().map(p => p.key));
 
   renderMatches();
   renderRoster();
 }
 
+const byDate = () => matches.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.subido || '').localeCompare(a.subido || ''));
+function countUp() {
+  const els = document.querySelectorAll('#rows .g[data-n]');
+  const t0 = performance.now(), D = reduced() ? 0 : 900;
+  const from = new Map([...els].map(e => [e, +e.textContent || 0]));
+  els.forEach(e => { shown[e.dataset.k] = +e.dataset.n; });
+  const step = now => {
+    const k = D ? Math.min(1, (now - t0) / D) : 1, ease = 1 - Math.pow(1 - k, 3);
+    els.forEach(e => { const a = from.get(e), b = +e.dataset.n; e.textContent = Math.round(a + (b - a) * ease); });
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function fmtDate(iso) {
   if (!iso) return 'sin fecha';
   const [y, m, d] = iso.split('-').map(Number);
@@ -165,15 +195,15 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 function renderMatches() {
   const box = $('matches');
   if (!matches.length) { box.innerHTML = '<p class="empty">Cuando subas una rec aparecerá aquí con su marcador y sus goleadores.</p>'; return; }
-  const list = matches.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.subido || '').localeCompare(a.subido || ''));
-  box.innerHTML = list.map(m => {
+  const list = byDate();
+  box.innerHTML = list.map((m, i) => {
     const sc = {};
     (m.goles || []).forEach(g => { if (g.uc && !g.own && g.autor) sc[g.autor] = (sc[g.autor] || 0) + 1; });
-    const who = Object.entries(sc).sort((a, b) => b[1] - a[1]).map(([k, n]) => esc(nameOf(k)) + (n > 1 ? ' ×' + n : '')).join(', ');
+    const who = Object.entries(sc).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="ws">${disc(k)}${esc(nameOf(k))}${n > 1 ? ' ×' + n : ''}</span>`).join('');
     const cls = m.gf > m.gc ? 'w' : m.gf < m.gc ? 'l' : '';
-    return `<div class="match" data-id="${esc(m.id)}">
+    return `<div class="match" data-id="${esc(m.id)}" style="--i:${i}">
       <span class="date">${esc(fmtDate(m.fecha))}</span>
-      <span class="res"><span class="${cls}">UC ${m.gf}–${m.gc}</span> ${esc(m.rival || 'Rival')}</span>
+      <span class="res"><span class="sc ${cls}">UC ${m.gf}–${m.gc}</span> ${esc(m.rival || 'Rival')}</span>
       <span class="who-scored">${who || 'Sin goles de UC'}</span>
       <span class="del">${canWrite ? `<button class="btn ghost" type="button" data-del="${esc(m.id)}">Eliminar</button>` : ''}</span>
     </div>`;
@@ -181,7 +211,7 @@ function renderMatches() {
 }
 
 function renderRoster() {
-  $('roster').innerHTML = roster().map(p => `<span class="chip">${flag(p.flag)}${esc(p.name)}${!p.base && canWrite ? `<button type="button" data-rm="${esc(p.key)}" aria-label="Quitar a ${esc(p.name)} del plantel">✕</button>` : ''}</span>`).join('');
+  $('roster').innerHTML = roster().map(p => `<span class="chip">${disc(p.key)}${flag(p.flag)}${esc(p.name)}${!p.base && canWrite ? `<button type="button" data-rm="${esc(p.key)}" aria-label="Quitar a ${esc(p.name)} del plantel">✕</button>` : ''}</span>`).join('');
   $('addForm').hidden = !canWrite;
 }
 
@@ -214,8 +244,9 @@ function loadAPI() {
 }
 
 const drop = $('drop');
-function setBall(p) { $('ball').setAttribute('transform', `translate(${Math.round(-370 + p * 740)} 0)`); }
+function setBall(p) { pitch.progress(p); }
 function setDrop(title, hint, state) {
+  if (state === 'idle' && title === 'Suelta la rec aquí') setTimeout(() => pitch.start(), 300);
   $('dropTitle').textContent = title; $('dropHint').textContent = hint;
   drop.classList.toggle('busy', state === 'busy');
   drop.classList.toggle('idle', state === 'idle');
@@ -237,6 +268,7 @@ async function handleFile(file) {
   if (!canWrite) return;
   if (!/\.hbr2?$/i.test(file.name)) { showError(`«${file.name}» no es una rec de Haxball. Sube el archivo .hbr2 que guarda el juego al grabar.`); return; }
   setDrop('Leyendo la rec…', 'el balón avanza mientras se revisa el partido', 'busy');
+  pitch.stop();
   setBall(0);
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -249,6 +281,7 @@ async function handleFile(file) {
     if (!res.games.length && !res.players.length) throw new Error('vacía');
     startReview(id, file.name, res);
     setDrop('Rec leída', 'revisa el partido abajo y guárdalo', 'idle');
+    pitch.goal(true);
   } catch (e) {
     console.error(e);
     setBall(0);
@@ -386,6 +419,7 @@ async function saveReview() {
   r.saving = true; r.err = missing ? '' : ''; drawReview();
   try {
     await store.saveMatch(r.id, doc);
+    celebrate(`¡Partido guardado! UC ${doc.gf}–${doc.gc} ${doc.rival || 'Rival'}`, doc.gf > doc.gc);
     if (aliasChanged && configLoaded) await store.saveConfig({ extra: config.extra || [], alias });
     review = null; drawReview(); claudeHot();
     setDrop('Suelta la rec aquí', 'o toca para elegir el archivo .hbr2', 'idle'); setBall(0);
@@ -490,6 +524,99 @@ $('copy').addEventListener('click', async () => {
 addEventListener('claude:export', e => e.detail.setRows('#stats', sorted(computeStats()).map((r, i) => ({
   '#': r.pj ? i + 1 : '', Jugador: nameOf(r.key), PJ: r.pj, Goles: r.g, Asistencias: r.a, 'G+A': r.ga, Promedio: avgTxt(r)
 }))));
+
+// ---------- Cancha animada ----------
+const pitch = (() => {
+  const pls = [...document.querySelectorAll('#players .pl')];
+  const base = [[160, 200], [300, 120], [290, 285], [680, 200], [545, 125], [560, 280]];
+  const pos = base.map(b => b.slice());
+  const ballEl = $('ballC');
+  let ball = [420, 200], seg = null, raf = 0, running = false, visible = true, score = [0, 0], t = 0, last = 0, wait = 0;
+  const ph = base.map((_, i) => i * 1.7);
+  function place() {
+    pls.forEach((g, i) => g.setAttribute('transform', `translate(${pos[i][0].toFixed(1)} ${pos[i][1].toFixed(1)})`));
+    ballEl.setAttribute('cx', ball[0].toFixed(1)); ballEl.setAttribute('cy', ball[1].toFixed(1));
+  }
+  // Jugada: el equipo que ataca se la pasa y remata
+  function newPlay() {
+    const blue = Math.random() < .7;               // UC ataca más
+    const team = blue ? [3, 4, 5] : [0, 1, 2];
+    const order = team.sort(() => Math.random() - .5).slice(0, 2 + (Math.random() < .5));
+    const goalX = blue ? 20 : 820, goalY = 150 + Math.random() * 100;
+    return { steps: order.map(i => ({ to: i })).concat([{ goal: [goalX, goalY], team: blue ? 1 : 0, side: blue ? 'L' : 'R' }]), k: 0 };
+  }
+  let play = null;
+  function nextSeg() {
+    if (!play || play.k >= play.steps.length) play = newPlay();
+    const st = play.steps[play.k++];
+    const target = st.goal ? st.goal : pos[st.to];
+    seg = { from: ball.slice(), to: target.slice(), d: st.goal ? 650 : 900 + Math.random() * 500, s: 0, st };
+  }
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(50, now - (last || now)); last = now; t += dt / 1000;
+    pos.forEach((p, i) => {
+      const b = base[i];
+      let x = b[0] + Math.sin(t * .9 + ph[i]) * 26, y = b[1] + Math.cos(t * 1.1 + ph[i]) * 22;
+      if (seg && seg.st.to === i) { x += (ball[0] - x) * .35; y += (ball[1] - y) * .35; }
+      p[0] += (x - p[0]) * .08; p[1] += (y - p[1]) * .08;
+    });
+    if (wait > 0) { wait -= dt; if (wait <= 0) { ball = [420, 200]; nextSeg(); } }
+    else if (seg) {
+      seg.s += dt;
+      const k = Math.min(1, seg.s / seg.d), e = 1 - Math.pow(1 - k, 2);
+      const to = seg.st.goal ? seg.to : pos[seg.st.to];
+      ball = [seg.from[0] + (to[0] - seg.from[0]) * e, seg.from[1] + (to[1] - seg.from[1]) * e];
+      if (k >= 1) {
+        if (seg.st.goal) { score[seg.st.team]++; goal(false, seg.st.side); wait = 1500; seg = null; }
+        else { ball = [to[0] + (seg.st.to > 2 ? -26 : 26), to[1]]; nextSeg(); }
+      }
+    } else nextSeg();
+    place();
+    raf = requestAnimationFrame(frame);
+  }
+  function goal(big, side) {
+    const g = $('golTxt'); g.classList.remove('on'); void g.getBBox(); g.classList.add('on');
+    const n = $(side === 'R' ? 'netR' : 'netL'); n.classList.remove('net-on'); void n.getBBox(); n.classList.add('net-on');
+    $('scoreTxt').textContent = `${score[0]} – ${score[1]}`;
+    if (big) burst(60);
+  }
+  function start() {
+    if (running || reduced() || !visible || document.hidden || drop.classList.contains('busy')) { place(); return; }
+    running = true; last = 0; raf = requestAnimationFrame(frame);
+  }
+  function stop() { running = false; cancelAnimationFrame(raf); }
+  function progress(p) { stop(); seg = null; play = null; ball = [50 + p * 770, 200]; place(); }
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? start() : stop(); }).observe(drop);
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+  return { start, stop, progress, goal: big => { goal(big, 'R'); } };
+})();
+function pitchNames(keys) {
+  document.querySelectorAll('#players .pl text').forEach((t, i) => { t.textContent = keys[i] ? initials(nameOf(keys[i])) : 'UC'; });
+}
+
+// ---------- Celebración ----------
+function burst(n) {
+  if (reduced()) return;
+  let c = $('confetti');
+  if (!c) { c = document.createElement('canvas'); c.id = 'confetti'; document.body.appendChild(c); }
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
+  const x = c.getContext('2d'); x.scale(dpr, dpr);
+  const cols = ['#5689e5', '#ffffff', '#e56e56', '#f2b632', '#0b3d91'];
+  const ps = Array.from({ length: n }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .35, vx: (Math.random() - .5) * 14, vy: -6 - Math.random() * 12, r: 5 + Math.random() * 8, c: cols[Math.random() * cols.length | 0] }));
+  const t0 = performance.now();
+  (function f(now) {
+    x.clearRect(0, 0, W, H);
+    ps.forEach(p => { p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fillStyle = p.c; x.fill(); x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); });
+    if (now - t0 < 2600) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
+  })(t0);
+}
+function celebrate(text, win) {
+  burst(win ? 160 : 70);
+  const t = $('toast'); t.textContent = text; t.classList.add('on');
+  clearTimeout(celebrate.h); celebrate.h = setTimeout(() => t.classList.remove('on'), 3200);
+}
 
 // Conservar la revisión si la página se recarga con una nueva versión
 function claudeHot() { window.claude?.hot?.snapshot?.(() => ({ review })); }
