@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goleadores UC Haxball</title>
+<meta name="claude:search" content="Tabla de goleadores, asistencias y promedio de gol de un equipo de Haxball que se actualiza sola al subir la grabación (.hbr2) de cada partido. Se suelta la rec sobre una cancha dibujada, se revisan los goles detectados y se guarda el partido para todo el equipo. Estilo de tabla deportiva en azul y blanco, parecida a una tabla de artilleros de liga.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --uc:#0b3d91;--uc-hi:#1652b8;
+  --bg:light-dark(#ffffff,#08142e);
+  --ink:light-dark(#0c1a33,#eef3ff);
+  --muted:light-dark(#4b5a78,#a9b8d8);
+  --line:light-dark(#dbe2ee,#1d2f57);
+  --row:light-dark(#f3f6fb,#0d1c3d);
+  --band:light-dark(#0b3d91,#0f2b66);
+  --band-ink:#ffffff;--band-muted:#c9d8f6;
+  --red:#e56e56;--blue:#5689e5;
+  --accent:light-dark(#c8341f,#ff8a73);
+  --field:light-dark(#ffffff,#0b1a3a);
+  --focus:light-dark(#e0a400,#ffd24a);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+::selection{background:var(--uc-hi);color:#fff}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* Banda superior */
+.band{background:var(--band);color:var(--band-ink)}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center;padding-block:40px 44px}
+.crest{display:flex;align-items:center;gap:12px;font:700 15px/1 Barlow,sans-serif;color:var(--band-muted);margin-bottom:22px}
+.crest svg{flex:none}
+h1{font-size:clamp(40px,6vw,64px);font-weight:800;letter-spacing:-.01em}
+.finding{font-size:19px;margin:14px 0 0;color:var(--band-ink);max-width:34ch}
+.finding b{font-weight:700}
+.meta{margin:18px 0 0;color:var(--band-muted);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid currentColor;background:transparent;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.solid{background:#fff;color:var(--uc);border-color:#fff}
+.btn.primary{background:var(--uc);color:#fff;border-color:var(--uc)}
+.btn.ghost{border-color:var(--line)}
+.btn:hover{filter:brightness(1.08)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.btn svg{flex:none}
+
+/* Cancha donde se suelta la rec */
+.pitch{position:relative;display:block;border-radius:14px;overflow:hidden;cursor:pointer;background:#4e6b3f;box-shadow:0 18px 40px -18px rgba(0,0,0,.55);transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s}
+.pitch svg{display:block;width:100%;height:auto}
+.pitch.over{transform:scale(1.015);box-shadow:0 0 0 4px #fff,0 24px 50px -16px rgba(0,0,0,.6)}
+.pitch input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.pitch .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;align-items:end;background:linear-gradient(transparent,rgba(10,25,10,.72));color:#fff;pointer-events:none}
+.pitch .cap b{font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.pitch .cap span{font-size:14px;color:#e3f0dc}
+.pitch.busy{cursor:progress}
+.pitch.locked{cursor:default}
+#ball{transition:transform .25s linear}
+.pitch.idle #ball{animation:nudge 2.6s cubic-bezier(.16,1,.3,1) infinite}
+@keyframes nudge{0%,60%,100%{transform:translateX(0)}30%{transform:translateX(26px)}}
+
+/* Secciones */
+main{padding-block:8px 64px}
+section{padding-top:48px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:18px}
+h2{font-size:clamp(30px,4vw,40px);font-weight:800}
+.sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+.note{color:var(--muted);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Tabla */
+table{width:100%;border-collapse:collapse}
+th{font:600 14px/1.2 Barlow,sans-serif;color:var(--muted);text-align:right;padding:0 10px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+th:nth-child(-n+2){text-align:left}
+th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 2px;border-radius:4px}
+th button:focus-visible{outline:3px solid var(--focus)}
+th button[aria-pressed=true]{color:var(--ink)}
+th button[aria-pressed=true]::after{content:"";width:0;height:0;border:5px solid transparent;border-top-color:currentColor;margin-top:5px}
+td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;font-size:17px}
+td:nth-child(-n+2){text-align:left}
+.pos{width:3ch;color:var(--muted);font-weight:600}
+.who{display:flex;align-items:center;gap:10px;font-weight:600}
+.who .flag{flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.g{font:800 24px/1 "Barlow Condensed",sans-serif}
+tr.lead td{background:var(--row)}
+tr.lead .pos{color:var(--accent)}
+tr.zero td{color:var(--muted)}
+tr.zero .who{font-weight:500}
+tr.zero .g{font-weight:600;font-size:17px}
+.avg{font-weight:600}
+
+/* Revisión de la rec */
+.review{border:2px solid var(--uc-hi);border-radius:14px;padding:24px;margin-top:40px;background:var(--bg)}
+.score{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:8px 0 4px}
+.score .num{font:800 56px/1 "Barlow Condensed",sans-serif}
+.score .team{font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:20px 0}
+.f{display:grid;gap:6px;font-weight:600;font-size:14px}
+input[type=text],input[type=date],select{min-height:44px;font-size:16px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);width:100%}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:42px;padding:0 16px;border:0;background:transparent;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.seg button[aria-pressed=true]{background:var(--uc);color:#fff}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.6)}
+.dot.r{background:var(--red)}.dot.b{background:var(--blue)}
+h3{font-size:24px;font-weight:800;margin:28px 0 10px}
+.list{display:grid;gap:0;border-top:1px solid var(--line)}
+.li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li .nick{display:flex;align-items:center;gap:10px;font-weight:600}
+.li .nick small{color:var(--muted);font-weight:500}
+.li.goal{grid-template-columns:4.5ch minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.min{font-weight:700;color:var(--muted)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--row);color:var(--muted)}
+.tag.uc{background:var(--uc);color:#fff}
+.tag.warn{background:transparent;color:var(--accent);border:1.5px solid currentColor}
+.msg{margin:16px 0 0;padding:12px 14px;border-radius:8px;background:var(--row);font-weight:500}
+.msg.err{color:var(--accent);border:1.5px solid currentColor;background:transparent}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+
+/* Partidos */
+.match{display:grid;grid-template-columns:9ch minmax(0,1.1fr) minmax(0,2fr) auto;gap:8px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.match:first-child{border-top:1px solid var(--line)}
+.match .res{font:800 22px/1.1 "Barlow Condensed",sans-serif}
+.match .res .w{color:var(--uc-hi)}
+.match .res .l{color:var(--accent)}
+.match .who-scored{color:var(--muted)}
+.match .date{color:var(--muted);font-weight:600}
+.empty{padding:28px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted)}
+
+/* Plantel */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--row);font-weight:600}
+.chip button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;border-radius:50%;color:var(--muted)}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.add input{max-width:240px}.add select{max-width:160px}
+
+.sm{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+.status{font-size:14px;color:var(--muted);margin-top:10px}
+
+@media(max-width:860px){.top{grid-template-columns:1fr;gap:28px;padding-block:28px 32px}}
+@media(max-width:600px){
+  td{font-size:15px;padding:10px 6px}th{padding:0 6px 8px}
+  .g{font-size:20px}
+  .lg{display:none}.sm{display:inline}
+  #stats th:nth-child(6),#stats td:nth-child(6){display:none}
+  .who{gap:6px}.who .flag{width:16px;height:11px}
+  .pitch .cap span{display:none}
+  .li,.li.goal{grid-template-columns:1fr}
+  .li.goal .min{display:inline}
+  .match{grid-template-columns:auto 1fr;}
+  .match .who-scored{grid-column:1/-1}
+  .match .del{grid-column:1/-1}
+  .review{padding:18px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <div class="crest">
+        <svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M2 2h26v15c0 8-6 13-13 15C8 30 2 25 2 17z" fill="#fff"/><path d="M5 5h20v12c0 6-4.6 10-10 12C9.6 27 5 23 5 17z" fill="#0b3d91"/><path d="M13 8h4v6h6v4h-6v8h-4v-8H7v-4h6z" fill="#fff"/></svg>
+        UC · Haxball
+      </div>
+      <h1 id="title">Goleadores UC</h1>
+      <p class="finding" id="finding">Sube la rec del primer partido y la tabla se arma sola.</p>
+      <p class="meta" id="meta">Cargando partidos…</p>
+      <div class="actions">
+        <button class="btn" id="copy" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar tabla para Discord</button>
+      </div>
+    </div>
+    <label class="pitch idle" id="drop">
+      <span class="sr">Subir rec de Haxball (.hbr2)</span>
+      <input type="file" id="file" accept=".hbr2,.hbr,application/octet-stream">
+      <svg viewBox="0 0 840 400" role="img" aria-labelledby="pitchTitle">
+        <title id="pitchTitle">Cancha de Haxball: suelta aquí la rec</title>
+        <defs><pattern id="grass" width="120" height="400" patternUnits="userSpaceOnUse"><rect width="60" height="400" fill="#718c5a"/><rect x="60" width="60" height="400" fill="#6a8553"/></pattern></defs>
+        <rect width="840" height="400" fill="#4e6b3f"/>
+        <rect x="50" y="35" width="740" height="330" fill="url(#grass)"/>
+        <g fill="none" stroke="#c7e6bd" stroke-width="3">
+          <rect x="50" y="35" width="740" height="330"/>
+          <line x1="420" y1="35" x2="420" y2="365"/>
+          <circle cx="420" cy="200" r="70"/>
+          <path d="M50 136 h-28 v128 h28" stroke="#e56e56" stroke-width="4"/>
+          <path d="M790 136 h28 v128 h-28" stroke="#5689e5" stroke-width="4"/>
+        </g>
+        <g stroke="#000" stroke-width="2.5">
+          <circle cx="50" cy="136" r="8" fill="#ffcccc"/><circle cx="50" cy="264" r="8" fill="#ffcccc"/>
+          <circle cx="790" cy="136" r="8" fill="#ccccff"/><circle cx="790" cy="264" r="8" fill="#ccccff"/>
+        </g>
+        <g font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="18" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3">
+          <circle cx="160" cy="200" r="22" fill="#e56e56"/><circle cx="300" cy="120" r="22" fill="#e56e56"/><circle cx="290" cy="285" r="22" fill="#e56e56"/>
+          <circle cx="680" cy="200" r="22" fill="#5689e5"/><circle cx="545" cy="125" r="22" fill="#5689e5"/><circle cx="560" cy="280" r="22" fill="#5689e5"/>
+        </g>
+        <g id="ball" transform="translate(0 0)"><circle cx="420" cy="200" r="13" fill="#fff" stroke="#000" stroke-width="3"/></g>
+      </svg>
+      <span class="cap"><b id="dropTitle">Suelta la rec aquí</b><span id="dropHint">o toca para elegir el archivo .hbr2</span></span>
+    </label>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="reviewBox" hidden></div>
+
+  <section id="tabla" aria-labelledby="hTabla">
+    <div class="head">
+      <div>
+        <h2 id="hTabla">Tabla de goleadores</h2>
+        <p class="sub" id="tablaSub">Promedio = goles por partido jugado. Toca una columna para ordenar.</p>
+      </div>
+    </div>
+    <div class="scroll">
+      <table id="stats">
+        <thead><tr>
+          <th scope="col">#</th><th scope="col">Jugador</th>
+          <th scope="col"><button data-sort="pj" aria-pressed="false" title="Partidos jugados">PJ</button></th>
+          <th scope="col"><button data-sort="g" aria-pressed="true" title="Goles"><span class="lg">Goles</span><span class="sm">G</span></button></th>
+          <th scope="col"><button data-sort="a" aria-pressed="false" title="Asistencias"><span class="lg">Asist.</span><span class="sm">A</span></button></th>
+          <th scope="col"><button data-sort="ga" aria-pressed="false" title="Goles más asistencias">G+A</button></th>
+          <th scope="col"><button data-sort="avg" aria-pressed="false" title="Goles por partido"><span class="lg">Promedio</span><span class="sm">Prom.</span></button></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="partidos" aria-labelledby="hPartidos">
+    <div class="head"><div><h2 id="hPartidos">Partidos cargados</h2><p class="sub">Cada rec cuenta como un partido. Si una rec quedó mal, elimínala y vuelve a subirla.</p></div></div>
+    <div id="matches"></div>
+  </section>
+
+  <section id="plantel" aria-labelledby="hPlantel">
+    <div class="head"><div><h2 id="hPlantel">Plantel</h2><p class="sub">Los nicks de la sala se reconocen solos. Si alguien juega con otro nick, se asigna al revisar la rec y queda recordado.</p></div></div>
+    <div class="chips" id="roster"></div>
+    <form class="add" id="addForm">
+      <input type="text" id="newName" placeholder="Nuevo jugador" aria-label="Nombre del nuevo jugador" maxlength="24" autocomplete="off">
+      <select id="newFlag" aria-label="País"><option value="cl">Chile</option><option value="ar">Argentina</option><option value="uy">Uruguay</option><option value="pe">Perú</option><option value="other">Otro</option></select>
+      <button class="btn ghost" type="submit" id="addBtn">Agregar al plantel</button>
+    </form>
+    <p class="status" id="storeNote"></p>
+  </section>
+</main>
+
+<script src="vendor/pako.min.js"></script>
+<script src="vendor/json5.min.js"></script>
+<script src="analyzer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
