@@ -1,0 +1,16 @@
+<style>
+@font-face{font-family:Ol;src:url(npm/node_modules/@fontsource/oleo-script/files/oleo-script-latin-700-normal.woff2)}
+@font-face{font-family:Mo;font-weight:800;src:url(npm/node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2)}
+body{margin:0;width:3700px;height:1000px;position:relative;overflow:hidden;background:#b80714}
+.h{position:absolute;top:0;width:1850px;height:1000px;left:0;background:radial-gradient(ellipse at 50% 45%,#d8101f 0,#b80714 45%,#8d0410 100%)}
+.g{position:absolute;left:0;right:0;background:#e9b949}
+.n{position:absolute;left:0;right:0;top:165px;text-align:center;font:700 470px/1 Ol;color:#fff;transform:rotate(-5deg);text-shadow:0 10px 0 #6d0008}
+.c{position:absolute;left:0;right:0;top:640px;text-align:center;font:800 150px/1 Mo;letter-spacing:.42em;text-indent:.42em;color:#f6cd66}
+.s{position:absolute;left:0;right:0;top:845px;text-align:center;font:800 40px/1 Mo;letter-spacing:.3em;color:#fff}
+svg{position:absolute}
+</style>
+<script>
+let star=(x,y,r,c)=>`<svg style="left:${x-r}px;top:${y-r}px" width="${2*r}" height="${2*r}" viewBox="-10 -10 20 20"><path fill="${c}" d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z"/></svg>`;
+let b=x=>`<div class=h style="left:${x}px"><div class=n>Chispa</div><div class=c>COLA</div><div class=s>EDICIÓN NAVIDEÑA</div>${star(1370,200,95,'#f6cd66')}${star(430,715,34,'#f6cd66')}${star(1420,715,34,'#f6cd66')}${star(90,500,50,'#f6cd66')}${star(1760,500,50,'#f6cd66')}</div>`;
+document.write(b(0)+b(1850)+[[0,26],[44,8],[948,8],[974,26]].map(a=>`<div class=g style="top:${a[0]}px;height:${a[1]}px"></div>`).join(''))
+</script>
